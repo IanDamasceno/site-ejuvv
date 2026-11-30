@@ -165,14 +165,18 @@ export function createRocket(userOptions = {}) {
     progress.stiffness = profile.stiffness;
     progress.damping = profile.damping;
 
-    const beats = collectBeats(layer, width, profile.margin, profile.edgeBias);
+    // No celular, nas laterais o foguete fica com o centro na borda da tela:
+    // metade dentro e metade fora.
+    const naBorda = width < 768;
+    const margem = naBorda ? 0 : profile.margin;
+    const beats = collectBeats(layer, width, margem, profile.edgeBias);
     if (beats.length < 2) return;
 
     svgEl.setAttribute('viewBox', `0 0 ${width} ${height}`);
     svgEl.setAttribute('preserveAspectRatio', 'xMinYMin meet');
-    // A curva nunca chega mais perto da borda do que meio foguete + folga,
-    // senão ele fica metade fora da tela no celular.
-    const folga = Math.max(profile.margin * 0.5, rocketEl.offsetWidth / 2 + 10);
+    // No desktop a curva nunca chega mais perto da borda do que meio foguete
+    // + folga; no celular ela pode encostar na borda.
+    const folga = naBorda ? 0 : Math.max(profile.margin * 0.5, rocketEl.offsetWidth / 2 + 10);
     trailEl.setAttribute(
       'd',
       splinePath(beats, { minX: folga, maxX: width - folga })
