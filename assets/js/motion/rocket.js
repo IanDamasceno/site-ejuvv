@@ -39,6 +39,7 @@ const PROFILES = {
     margin: 40,
     squash: 1,
     idleAmp: 1,
+    maxLean: 16,
   },
   coarse: {
     stiffness: 120,
@@ -46,9 +47,10 @@ const PROFILES = {
     angleLambda: 10,
     particles: 8,
     edgeBias: 0.12,
-    margin: 12,
+    margin: 30,
     squash: 0.5,
     idleAmp: 0.6,
+    maxLean: 12,
   },
 };
 
@@ -168,9 +170,12 @@ export function createRocket(userOptions = {}) {
 
     svgEl.setAttribute('viewBox', `0 0 ${width} ${height}`);
     svgEl.setAttribute('preserveAspectRatio', 'xMinYMin meet');
+    // A curva nunca chega mais perto da borda do que meio foguete + folga,
+    // senão ele fica metade fora da tela no celular.
+    const folga = Math.max(profile.margin * 0.5, rocketEl.offsetWidth / 2 + 10);
     trailEl.setAttribute(
       'd',
-      splinePath(beats, { minX: profile.margin * 0.5, maxX: width - profile.margin * 0.5 })
+      splinePath(beats, { minX: folga, maxX: width - folga })
     );
 
     pathLength = trailEl.getTotalLength();
@@ -239,13 +244,12 @@ export function createRocket(userOptions = {}) {
     const pathTangent = tangentAt(trailEl, s, pathLength);
     const tangent = pathTangent + (travelDirection < 0 ? 180 : 0);
 
-    // Parado na rampa o foguete aponta para cima; em voo ele aponta para onde
-    // está indo. O alinhamento acompanha a velocidade, então a virada acontece
-    // durante a aceleração — e não como um giro seco no instante da ignição.
+    // O foguete fica sempre em pé (nariz para cima). Em voo ele só inclina um
+    // pouco para o lado em que está indo — nunca deita na tangente da curva.
     const align = ignited ? clamp(speed * 2.6 + progress.value * 5) : 0;
     const upright = -90;
-    let delta = ((tangent - upright + 540) % 360) - 180;
-    const targetAngle = upright + delta * align;
+    const lateral = Math.cos(tangent * (Math.PI / 180)); // -1 esquerda … 1 direita
+    const targetAngle = upright + lateral * profile.maxLean * align;
 
     angle = immediate
       ? targetAngle
