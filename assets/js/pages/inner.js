@@ -9,6 +9,7 @@ import { counter, processTimeline } from '../motion/counter.js';
 import { initMagnetic } from '../motion/interactions.js';
 import { efeitos, iniciarCards, MAGNETICO, CONTADORES, LINHA } from '../motion/efeitos.js';
 import { initHeader } from '../ui/header.js';
+import { initStackCards } from '../ui/stack-cards.js';
 import { initAccordion } from '../ui/accordion.js';
 import { initContactForm } from '../ui/form.js';
 import { initGaleria } from '../ui/galeria.js';
@@ -18,6 +19,7 @@ import { $ } from '../motion/env.js';
 const fx = efeitos();
 
 initHeader();
+initStackCards();
 initAccordion();
 initContactForm();
 initGaleria();

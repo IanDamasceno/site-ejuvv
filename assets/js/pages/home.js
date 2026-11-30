@@ -17,6 +17,7 @@ import { initMagnetic, initDepthLayers } from '../motion/interactions.js';
 import { initDebug } from '../motion/debug.js';
 import { efeitos, iniciarCards, MAGNETICO, CONTADORES, LINHA } from '../motion/efeitos.js';
 import { initHeader } from '../ui/header.js';
+import { initStackCards } from '../ui/stack-cards.js';
 import { initAccordion } from '../ui/accordion.js';
 import { initContactForm } from '../ui/form.js';
 import { $, whenSettled } from '../motion/env.js';
@@ -24,6 +25,7 @@ import { $, whenSettled } from '../motion/env.js';
 const fx = efeitos();
 
 initHeader();
+initStackCards();
 initAccordion();
 initContactForm();
 

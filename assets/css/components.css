@@ -180,7 +180,7 @@
   opacity: 0.75;
 }
 
-.service-card-body { display: flex; flex-direction: column; gap: 13px; padding: 28px 30px 0; }
+.service-card-body { display: flex; flex-direction: column; gap: 13px; padding: 28px 30px 26px; }
 .service-label {
   font-size: 0.75rem;
   font-weight: 700;
@@ -228,6 +228,30 @@
   padding: 24px 30px 30px;
   border-top: 1px solid color-mix(in srgb, var(--tone-vivid) 12%, var(--line));
 }
+
+/* Pilha no scroll (uma coluna): cada card prende no topo e o próximo sobe por
+   cima. O JS (ui/stack-cards.js) define o `top` e a cobertura `--cover`. */
+.service-grid.is-stacking { gap: 22px; }
+.service-grid.is-stacking .service-card {
+  position: sticky;
+  min-height: 0;
+  transform-origin: 50% 0;
+  scale: calc(1 - var(--cover, 0) * 0.07);
+  box-shadow: 0 -14px 34px rgba(26, 10, 47, 0.28);
+  transition: border-color var(--dur) var(--ease-out);
+  will-change: scale;
+}
+.service-grid.is-stacking .service-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: #1a0a2f;
+  opacity: calc(var(--cover, 0) * 0.45);
+  pointer-events: none;
+}
+.service-grid.is-stacking .service-card:hover { transform: none; }
 
 /* ---------- Timeline de processo ---------- */
 .timeline {
@@ -1107,7 +1131,7 @@
 @media (max-width: 620px) {
   .field-grid { grid-template-columns: 1fr; }
   .service-card-visual { min-height: 126px; }
-  .service-card-body { padding: 24px 22px 0; }
+  .service-card-body { padding: 24px 22px 22px; }
   .service-actions { padding: 22px; }
   .project-visual-sites { grid-template-columns: 1fr; }
   .project-visual-sites img:nth-of-type(n + 2) { display: none; }
