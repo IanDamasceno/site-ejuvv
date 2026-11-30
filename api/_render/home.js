@@ -43,6 +43,38 @@ const FOGUETE = `
   </div>
 `;
 
+// Lua de pouso: entra no fim da última seção da home. O topo dela é o último
+// ponto da trajetória (data-rocket-land), então o foguete pousa sobre ela.
+const LUA = `
+      <div class="moon-landing" aria-hidden="true">
+        <div class="moon" data-rocket-land>
+          <span class="moon-dust"></span>
+          <svg class="moon-svg" viewBox="0 0 200 200">
+            <defs>
+              <radialGradient id="moonFace" cx="38%" cy="32%" r="72%">
+                <stop offset="0" stop-color="#fbf9ff"/>
+                <stop offset=".55" stop-color="#ddd6ee"/>
+                <stop offset="1" stop-color="#a89dcb"/>
+              </radialGradient>
+              <radialGradient id="moonCrater" cx="40%" cy="35%" r="70%">
+                <stop offset="0" stop-color="#b3a8d3"/>
+                <stop offset="1" stop-color="#cfc7e6"/>
+              </radialGradient>
+            </defs>
+            <circle cx="100" cy="100" r="96" fill="url(#moonFace)"/>
+            <g fill="url(#moonCrater)">
+              <ellipse cx="62" cy="70" rx="17" ry="14"/>
+              <ellipse cx="128" cy="58" rx="9" ry="8"/>
+              <ellipse cx="140" cy="118" rx="22" ry="18"/>
+              <ellipse cx="78" cy="138" rx="12" ry="10"/>
+              <ellipse cx="104" cy="96" rx="6" ry="5"/>
+              <ellipse cx="44" cy="112" rx="6" ry="5"/>
+            </g>
+            <path d="M100 4a96 96 0 0 1 0 192a96 96 0 0 0 0-192Z" fill="#35143d" opacity=".08"/>
+          </svg>
+        </div>
+      </div>`;
+
 function hero(H) {
   const botoes = [botao(H.botao1, 'btn btn-primary', {seta: true}), botao(H.botao2, 'btn btn-secondary')].filter(Boolean);
   return `
@@ -310,6 +342,12 @@ export function renderHome(C, P, dadosBlog) {
     visivel(H.chamada) ? chamadaHome(H.chamada) : '',
     visivel(H.contato) ? contato(H.contato, C) : '',
   ].filter(Boolean);
+  // A Lua fica dentro da última seção visível, antes do fechamento dela.
+  if (fx.foguete !== 'desligado' && secoes.length) {
+    const ultima = secoes.length - 1;
+    const fim = secoes[ultima].lastIndexOf('</section>');
+    if (fim !== -1) secoes[ultima] = secoes[ultima].slice(0, fim) + LUA + '\n    ' + secoes[ultima].slice(fim);
+  }
   const seo = C.geral.seo;
   return pagina(C, {
     url: '/',

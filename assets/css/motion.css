@@ -309,6 +309,64 @@
 }
 
 /* ==========================================================================
+   Lua de pouso (fim da home)
+   ========================================================================== */
+.moon-landing {
+  --moon: clamp(118px, 11vw, 168px);
+  position: relative;
+  width: min(var(--max), 100% - (var(--gutter) * 2));
+  height: calc(var(--moon) + 18px);
+  margin: clamp(28px, 4vw, 48px) auto 0;
+  pointer-events: none;
+}
+.moon {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--moon);
+  height: var(--moon);
+}
+.moon::before {
+  content: '';
+  position: absolute;
+  inset: -28%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(128, 103, 255, 0.2), rgba(128, 103, 255, 0) 66%);
+  transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+}
+.moon-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 18px 30px rgba(53, 20, 61, 0.22));
+}
+.moon.is-landed::before { transform: scale(1.12); opacity: 1.4; }
+
+/* Poeira do pouso: um anel achatado que se abre no topo da Lua. */
+.moon-dust {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 0;
+  width: 70%;
+  height: 16%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(221, 214, 238, 0.95), rgba(221, 214, 238, 0) 70%);
+  transform: translate(-50%, -50%) scale(0.2);
+  opacity: 0;
+}
+.moon.is-landed .moon-dust { animation: moon-dust 0.9s var(--ease-out) both; }
+@keyframes moon-dust {
+  0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.9; }
+  100% { transform: translate(-50%, -60%) scale(1.5); opacity: 0; }
+}
+
+@media (max-width: 767px) {
+  /* Afasta da borda para não ficar atrás do botão do WhatsApp. */
+  .moon { right: 58px; }
+}
+
+/* ==========================================================================
    Responsivo do foguete
    ========================================================================== */
 @media (max-width: 767px) {

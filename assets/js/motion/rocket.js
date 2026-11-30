@@ -111,6 +111,24 @@ function collectBeats(layer, width, margin, edgeBias) {
     .sort((a, b) => a.y - b.y);
 }
 
+/**
+ * Ponto de pouso: o topo da Lua (<div data-rocket-land>), no fim da página.
+ * `pe` é a distância do centro do foguete até a base do propulsor, para a
+ * base encostar na superfície em vez do centro.
+ */
+function landingBeat(layer, pe) {
+  const host = layer.parentElement || document.body;
+  const el = $('[data-rocket-land]', host);
+  if (!el) return null;
+  const hostRect = host.getBoundingClientRect();
+  const rect = el.getBoundingClientRect();
+  return {
+    x: rect.left - hostRect.left + rect.width / 2,
+    y: rect.top - hostRect.top + 2 - pe,
+    el,
+  };
+}
+
 export function createRocket(userOptions = {}) {
   const opts = { ...DEFAULTS, ...userOptions };
 
@@ -154,6 +172,9 @@ export function createRocket(userOptions = {}) {
   let destroyed = false;
   let lastPoint = { x: 0, y: 0 };
   let travelDirection = 1; // 1 = descendo a pÃ¡gina; -1 = subindo
+  let moonEl = null;
+  let landed = false;
+  let engine = 1;           // 1 motor ligado; 0 desligado (pousado)
 
   /* ------------------------------------------------------------ construção */
   function build() {
@@ -166,6 +187,13 @@ export function createRocket(userOptions = {}) {
     progress.damping = profile.damping;
 
     const beats = collectBeats(layer, width, profile.margin, profile.edgeBias);
+    // Base do propulsor no desenho: y=70 de 86, centro em 43.
+    const pouso = landingBeat(layer, rocketEl.offsetHeight * (27 / 86));
+    moonEl = pouso?.el || null;
+    if (pouso) {
+      while (beats.length && beats[beats.length - 1].y >= pouso.y - 40) beats.pop();
+      beats.push({ x: pouso.x, y: pouso.y });
+    }
     if (beats.length < 2) return;
 
     svgEl.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -249,7 +277,9 @@ export function createRocket(userOptions = {}) {
     const align = ignited ? clamp(speed * 2.6 + progress.value * 5) : 0;
     const upright = -90;
     const lateral = Math.cos(tangent * (Math.PI / 180)); // -1 esquerda … 1 direita
-    const targetAngle = upright + lateral * profile.maxLean * align;
+    // Na aproximação final ele se endireita para pousar reto na Lua.
+    const approach = moonEl ? 1 - clamp((progress.value - 0.96) / 0.035) : 1;
+    const targetAngle = upright + lateral * profile.maxLean * align * approach;
 
     angle = immediate
       ? targetAngle
@@ -257,7 +287,7 @@ export function createRocket(userOptions = {}) {
 
     // Flutuação quase imperceptível quando parado: o foguete tem vida, mas o
     // usuário não deve conseguir apontar a animação.
-    const idle = ignited ? (1 - speed) * profile.idleAmp : 0;
+    const idle = ignited && !landed ? (1 - speed) * profile.idleAmp : 0;
     const bobY = bobNoise(clock * 0.55) * 2.6 * idle;
     const bobA = bobNoise(clock * 0.4 + 11) * 1.8 * idle;
 
@@ -298,28 +328,39 @@ export function createRocket(userOptions = {}) {
 
     const point = render(dt);
 
+    // Pousado: chegou ao topo da Lua e quase parou. Sai do pouso assim que o
+    // usuário volta a rolar para cima.
+    const naLua = !!moonEl && progress.value > 0.997 && progress.target > 0.997;
+    if (naLua !== landed) {
+      landed = naLua;
+      moonEl?.classList.toggle('is-landed', landed);
+    }
+
     if (!ignited) return;
 
     // Chama: base + velocidade + tremor pseudo-orgânico (nunca aleatório puro,
-    // que produziria um piscar nervoso).
-    const target = opts.idleThrust + speed * 0.86;
+    // que produziria um piscar nervoso). Pousado, o motor desliga.
+    const target = landed ? 0 : opts.idleThrust + speed * 0.86;
     thrust = damp(thrust, target, 9, dt);
+    engine = damp(engine, landed ? 0 : 1, landed ? 5 : 10, dt);
     const flicker = 1 + flameNoise(clock * 9) * 0.09;
     flameEl.style.transform =
-      `scale(${(0.84 + thrust * 0.3).toFixed(3)}, ${((0.5 + thrust * 1.6) * flicker).toFixed(3)})`;
-    flameEl.style.opacity = (0.4 + thrust * 0.6).toFixed(3);
+      `scale(${(0.84 + thrust * 0.3).toFixed(3)}, ${((0.5 + thrust * 1.6) * flicker * engine).toFixed(3)})`;
+    flameEl.style.opacity = ((0.4 + thrust * 0.6) * engine).toFixed(3);
 
     if (particles && point) {
-      // Bocal: um pouco atrás do centro, na direção oposta ao voo.
-      const back = (angle + 180) * (Math.PI / 180);
-      const nozzle = 16;
-      particles.emit(
-        point.x + Math.cos(back) * nozzle,
-        point.y + Math.sin(back) * nozzle,
-        angle,
-        speed,
-        dt
-      );
+      if (!landed) {
+        // Bocal: um pouco atrás do centro, na direção oposta ao voo.
+        const back = (angle + 180) * (Math.PI / 180);
+        const nozzle = 16;
+        particles.emit(
+          point.x + Math.cos(back) * nozzle,
+          point.y + Math.sin(back) * nozzle,
+          angle,
+          speed,
+          dt
+        );
+      }
       particles.update(dt);
     }
   }
