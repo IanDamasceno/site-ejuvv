@@ -13,7 +13,8 @@
   "categorias": [
     { "slug": "tecnologia", "nome": "Tecnologia" },
     { "slug": "negocios", "nome": "Negócios" },
-    { "slug": "bastidores", "nome": "Bastidores" }
+    { "slug": "bastidores", "nome": "Bastidores" },
+    { "slug": "imprensa", "nome": "Na imprensa" }
   ],
   "seo": {
     "titulo": "Blog",
